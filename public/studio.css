@@ -158,3 +158,24 @@ p{line-height:1.55}
 .smart-section{padding-top:15px;padding-bottom:15px}
 .workflow-summary{gap:14px}
 @media(max-width:760px){:root{font-size:16px}.demo-mode-link{display:block;margin:6px 0 0}.history-table td{padding-top:10px;padding-bottom:10px}.summary-metrics dd{font-size:1.35rem}.overview-guidance p{font-size:.88rem}}
+/* Compact phone layout: min-content width must not force the shell beyond the viewport. */
+@media(max-width:760px){
+ .shell-v2{grid-template-columns:minmax(0,1fr)}
+ .rail,.workspace-v2,.workspace-v2 main{min-width:0;width:100%;max-width:100%}
+ .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible;max-width:100%;min-width:0;padding:0}
+ .nav-item{min-width:0;white-space:normal;line-height:1.25;padding:8px 7px;gap:5px;font-size:.78rem;align-items:center;}
+ .nav-item .ico{width:16px;height:16px}
+ .nav-item span{min-width:0}
+ .nav-count{margin-left:0;padding:1px 4px}
+ .rail-bottom{margin-top:4px}
+ .top{gap:8px}.breadcrumb{min-width:0;overflow-wrap:anywhere;font-size:.78rem}
+ .demo-banner{overflow-wrap:anywhere}.demo-mode-link{white-space:normal}
+ .overview-grid,.workflow-summary,.summary-metrics,.share-grid,.record-grid{min-width:0}
+ .history-table{table-layout:fixed;width:100%;overflow-wrap:anywhere}
+ .history-table th:first-child{width:25%}.history-table th:nth-child(2){width:42%}.history-table th:last-child{width:33%}
+ .history-source{max-width:none}
+ .consent-state{flex-wrap:wrap}.consent-state .pill{margin-left:0}
+ .stepper{grid-template-columns:repeat(3,minmax(0,1fr))}.step{min-width:0}
+ .policy-mini,.withheld,.preview-record{overflow-wrap:anywhere;min-width:0}
+ .qr-layout{grid-template-columns:minmax(0,1fr)}.qr-wrap{min-width:0}
+}
