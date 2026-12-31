@@ -1,22 +1,37 @@
 import { decryptPacket } from './crypto.js';
-import { demoMode, remoteMode, exchangeFetch } from './transport.js?v=2.0.20261231';
-const app=document.querySelector('#app');const url=new URL(location.href),id=url.searchParams.get('id'),secret=url.hash.slice(1);
-const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+import { demoMode, exchangeFetch } from './transport.js?v=2.1.20261231';
+import { VERSION, e, icon, plural, fmtDate, fmtTime, timeLeft, tidy, newestFirst } from './ui.js?v=2.1.20261231.typeqa';
+const app=document.querySelector('#app'),url=new URL(location.href),id=url.searchParams.get('id'),secret=url.hash.slice(1);
 const good=typeof id==='string'&&/^[A-Za-z0-9_-]{24}$/.test(id)&&/^[A-Za-z0-9_-]{43}$/.test(secret);
 let status='locked',packet=null,expiry=null,error='',busy=false;
-const shell=content=>'<header class="recipient-top"><a class="brand" href="./"><span class="brandmark">↗</span><span>PatientShare<small>RECIPIENT VIEW</small></span></a><span class="pill warm">Synthetic demonstration</span></header><main id="main" class="recipient-main" tabindex="-1">'+(demoMode?'<div class="demo-banner" role="note"><span class="demo-label">Browser-only demo</span><span>This link works only within the same browser profile. No patient data is transferred to another device.</span></div>':remoteMode?'<div class="demo-banner" role="note"><span class="demo-label">Server-backed demo</span><span>Fictional records only. Access is checked against the ephemeral sharing API.</span></div>':'')+content+'<footer class="footer-v2">Fictional patient information · No clinical use · Not a validated IPS</footer></main>';
+const ORDER=['Allergies','Medications','Conditions','Results','Immunizations','Procedures','Visits','Documents'];
+
+const shell=content=>'<div class="strip"><p>Demo with fictional records. Not for clinical use.</p></div><header class="bar"><div class="bar-in"><p class="brand"><span class="mark">'+icon('mark')+'</span><span class="brand-copy">PatientShare<small>Shared records</small></span></p></div></header><main id="main" class="page page-recipient" tabindex="-1">'+content+'</main><footer class="foot"><p>All patients, clinics and records here are made up.</p><p>Version '+VERSION+' by Femi Oke</p></footer>';
+const gate=(ic,title,text,rest='')=>shell('<section class="gate"><span class="gate-icon">'+icon(ic)+'</span><h1 tabindex="-1">'+title+'</h1><p>'+text+'</p>'+rest+'</section>');
+
 function render(){
- if(status==='unavailable'){app.innerHTML=shell('<section class="recipient-gate card"><div class="gate-icon">×</div><p class="eyebrow">Access ended</p><h1>This shared link is unavailable.</h1><p>It may have expired, been stopped by the sender, or it may not exist in this demonstration environment. Ask the patient for a new link.</p><a class="btn" href="./">Return to PatientShare</a></section>');return;}
- if(!good){app.innerHTML=shell('<section class="recipient-gate card"><h1>Invalid sharing link</h1><p>Open the full link in the same demonstration environment.</p></section>');return;}
- if(status==='unlocked'&&packet){app.innerHTML=shell('<div class="intro"><div><p class="eyebrow">Shared record</p><h1>Shared health summary</h1><p>Prepared '+e(new Date(packet.createdAt).toLocaleString())+' · For '+e(packet.recipient)+'</p></div><span class="pill green">Decrypted in this browser</span></div><div class="notice">This is a selected snapshot, not the complete health record. Access ends at '+e(new Date(expiry).toLocaleTimeString())+'. Previously viewed or copied content cannot be recalled.</div><section class="card"><h2>'+(packet.patient?e(packet.patient.name):'Patient identity omitted')+'</h2>'+(packet.patient?'<p>Birth date: '+e(packet.patient.birthDate)+'</p>':'<p>The patient chose not to include identifying details.</p>')+'<p class="subtle">'+packet.records.length+' individually permitted records · Policy v'+e(packet.policyVersion)+'</p><p class="subtle" id="exchange-id">Exchange ID: '+e(packet.exchangeId||'Not recorded')+'</p></section><div class="recipient-records">'+packet.records.map(r=>'<section class="card"><p class="eyebrow small">'+e(r.category)+' · '+e(r.type)+'</p><h2>'+e(r.title)+'</h2><p>'+e(r.subtitle)+'</p><p>'+e(r.details)+'</p><div class="record-source"><span>'+e(r.date)+'</span><span>'+e(r.source)+'</span><span>Record '+e(r.id)+'</span></div></section>').join('')+'</div><button class="btn" id="close-view">Close view</button>');return;}
- app.innerHTML=shell('<section class="recipient-gate card"><div class="gate-icon">↗</div><p class="eyebrow">Protected snapshot</p><h1>Unlock your health summary</h1><p>Enter the six-digit code supplied separately by the patient. The records decrypt only in this browser.</p><form id="unlock-form"><label class="field">Recipient passcode<input id="passcode" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required placeholder="000000"></label>'+(error?'<div class="alert" role="alert">'+e(error)+'</div>':'')+'<button class="btn primary full" '+(busy?'disabled':'')+'>'+(busy?'Unlocking…':'Unlock summary')+'</button></form><p class="subtle">This is a synthetic demonstration. Do not enter patient information.</p></section>');
+ if(status==='unavailable'){app.innerHTML=gate('alert','This link no longer works','It reached its time limit, the patient stopped it, or it was never created here. Ask the patient for a new link.');return;}
+ if(!good){app.innerHTML=gate('alert','This link is incomplete','Part of the address is missing. Ask the patient to send the full link, or scan the QR code again.');return;}
+ if(status==='unlocked'&&packet){app.innerHTML=shell(summary());return;}
+ app.innerHTML=gate('lock','Open shared health records','A patient chose these records for you. Enter the six-digit passcode they gave you.',
+  '<form id="unlock-form"><label class="field" for="passcode">Passcode<input id="passcode" class="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required'+(error?' aria-invalid="true" aria-describedby="unlock-error"':'')+'></label>'+(error?'<div class="alert" role="alert" id="unlock-error">'+icon('alert')+'<p>'+e(error)+'</p></div>':'')+'<button class="btn btn-main" '+(busy?'disabled':'')+'>'+(busy?'Opening…':'Open records')+'</button></form><p class="quiet">'+(demoMode?'This demo link works only in the browser that created it.':'The records are decrypted on this device.')+'</p>');
 }
+function summary(){
+ const records=newestFirst(packet.records),groups=ORDER.map(c=>[c,records.filter(r=>r.category===c)]).filter(([,list])=>list.length);
+ const other=records.filter(r=>!ORDER.includes(r.category));if(other.length)groups.push(['Other',other]);
+ return '<div class="head"><div><h1 tabindex="-1">Shared health records</h1><p>For '+e(packet.recipient)+'</p></div><button class="btn" id="close-view">Close records</button></div>'
+ +'<section class="who"><div><h2>'+(packet.patient?e(packet.patient.name):'Patient not named')+'</h2><p>'+(packet.patient?'Born '+fmtDate(packet.patient.birthDate):'The patient chose not to include their name or birth date. Confirm who they are before using this information.')+'</p></div><p class="ends">Access ends in <b data-ends="'+Number(new Date(expiry))+'">'+timeLeft(new Date(expiry).getTime())+'</b><span>at '+fmtTime(expiry)+'</span></p></section>'
+ +'<p class="notice">'+icon('alert')+'<span>This is a selection, not the full health record. A missing item does not mean there is none.</span></p>'
+ +'<div class="received">'+groups.map(([category,list])=>'<section><h2>'+e(category)+'</h2><ul>'+list.map(r=>'<li data-record-id="'+e(r.id)+'"><div><h3>'+e(r.title)+'</h3><p class="value">'+e(tidy(r.subtitle))+'</p><p>'+e(r.details)+'</p></div><p class="row-meta"><span>'+fmtDate(r.date)+'</span><span>'+e(r.source)+'</span></p></li>').join('')+'</ul></section>').join('')+'</div>'
+ +'<details class="tech"><summary>Technical details</summary><dl><dt>Prepared</dt><dd>'+fmtDate(packet.createdAt.slice(0,10))+', '+fmtTime(packet.createdAt)+'</dd><dt>Exchange ID</dt><dd id="exchange-id">'+e(packet.exchangeId||'Not recorded')+'</dd><dt>Permission version</dt><dd>'+e(packet.policyVersion)+'</dd><dt>Records</dt><dd>'+records.map(r=>e(r.type)+' '+e(r.id)).join('<br>')+'</dd></dl><p>'+plural(records.length,'record')+'. Not a certified SMART Health Link or International Patient Summary.</p></details>';
+}
+function focusTitle(){document.querySelector('h1')?.focus({preventScroll:true});window.scrollTo(0,0);}
 async function check(){
  if(!good||status==='unavailable')return;
  try{const res=await exchangeFetch('/api/shares/'+id+'/state',{cache:'no-store'});
- if(res.status===404||res.status===410){packet=null;status='unavailable';render();}
- else if(!res.ok&&status==='unlocked'){packet=null;status='locked';error='Unable to verify active access. Reopen when connected.';render();}
- }catch{if(status==='unlocked'){packet=null;status='locked';error='Connection lost. Access cannot be verified.';render();}}
+ if(res.status===404||res.status===410){packet=null;status='unavailable';render();focusTitle();}
+ else if(!res.ok&&status==='unlocked'){packet=null;status='locked';error='We could not check that this link still works. Try again when you are connected.';render();}
+ }catch{if(status==='unlocked'){packet=null;status='locked';error='The connection was lost, so the records were closed. Enter the passcode to try again.';render();}}
 }
 app.addEventListener('submit',async event=>{
  if(event.target.id!=='unlock-form')return;event.preventDefault();if(busy||!good)return;
@@ -31,8 +46,10 @@ app.addEventListener('submit',async event=>{
   // Close the race between decrypting and the owner stopping the link.
   const verify=await exchangeFetch('/api/shares/'+id+'/state',{cache:'no-store'});if(!verify.ok){status='unavailable';packet=null;return;}
   expiry=envelope.expiresAt;packet=decoded;status='unlocked';
- }catch{packet=null;status='locked';error='Could not unlock the summary. Check the code and original link.';}
- finally{busy=false;render();}
+ }catch{packet=null;status='locked';error='That did not open the records. Check the passcode, and make sure you have the full link.';}
+ finally{busy=false;render();if(status==='locked')document.querySelector('#passcode')?.focus();else focusTitle();}
 });
-app.addEventListener('click',ev=>{if(ev.target.id==='close-view'){packet=null;status='locked';error='';render();}});
-setInterval(check,2000);window.addEventListener('focus',check);render();check();
+app.addEventListener('click',ev=>{if(ev.target.closest('#close-view')){packet=null;status='locked';error='';render();focusTitle();}});
+setInterval(check,2000);
+setInterval(()=>document.querySelectorAll('[data-ends]').forEach(el=>{el.textContent=timeLeft(Number(el.dataset.ends));}),1000);
+window.addEventListener('focus',check);render();check();

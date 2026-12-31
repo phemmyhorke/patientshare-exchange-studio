@@ -1,13 +1,15 @@
-# PatientShare 2.0
+# PatientShare 2.1
 ### Patient-Controlled Exchange Studio
 
 **A digital health product prototype by Femi Oke.** Select the records that matter, preview the exact authorized snapshot, and manage future access with a traceable consent lifecycle.
 
 [**Launch the interactive portfolio demo**](https://phemmyhorke.github.io/patientshare-exchange-studio/) · [Original SMART on FHIR app (v0.1.3)](https://phemmyhorke.github.io/patientshare-smart-on-fhir/) · [Original submitted source](https://github.com/phemmyhorke/patientshare-smart-on-fhir)
 
-*Original local prototype screenshot, December 28, 2026.*
+*Version 2.1 interface, synthetic portfolio demonstration, December 31, 2026.*
 
-![PatientShare Exchange Studio overview with a synthetic health history, record counts and patient sharing controls](verification/01-overview.png)
+![The home page offers a fictional chart or the separate SMART reader](verification/v2.1/00-home.png)
+
+![The review step: one record the clinic will see above a tear line, and a confidential note that stays with the patient below it](verification/v2.1/04-review.png)
 
 > **Research and portfolio prototype.** All records and recipients are fictional. GitHub Pages uses an independently hosted, free Node.js API for cross-device synthetic sharing. A browser-local simulation is available with ?demo=browser; those links work only across tabs of the same browser profile. The Node server can also be run locally. Neither version is a clinical service, verified regulatory compliance implementation, certified SMART Health Link, or production-ready security system.
 
@@ -28,19 +30,19 @@ PatientShare 2.0 explores that experience with a deliberately bounded synthetic 
 
 ## Experience the consent lifecycle
 
-1. Open **Share workspace**, then select the test pair. The routine and restricted notes have the same FHIR resource type but different synthetic permissions.
-2. The preview initially contains **routine-R only**. Generate an encrypted link and open the recipient view in another browser profile or device for hosted mode, or a second tab in browser-only mode. Enter the separate passcode.
-3. Enable the separate permission. Create a new snapshot. The recipient now sees **routine-R and restricted-S**.
+1. On the home page choose **Explore a fictional chart** (or resume the current demo), then open **Share** and choose **Try an example**. The routine and restricted notes have the same FHIR resource type but different synthetic permissions.
+2. The preview initially contains **routine-R only**. The restricted note appears below the tear line, under **Stays with you**. Choose **Create secure link** and open **See what they see** in another browser profile or device for hosted mode, or a second tab in browser-only mode. Enter the separate passcode.
+3. Return to **Share** and turn on **Allow the private note**. Create a new link. The recipient now sees **routine-R and restricted-S**.
 4. Withdraw that permission. The previous restricted snapshot becomes unavailable; a fresh snapshot contains **routine-R only**.
-5. Open **Activity & evidence**, refresh retrieval events, and export the synthetic activity trace.
+5. Open **Activity**, choose **Check for new activity**, then **Download log** to export the synthetic activity trace.
 
-<img src="verification/03-selective-preview.png" alt="Selective disclosure preview with separate permission disabled and one restricted document withheld" width="820">
+<img src="verification/v2.1/07-clinic-view.png" alt="What the clinic sees after unlocking: the patient, the time left, and the records grouped by type" width="820">
 
 The goal is to make both the permission decision and the recipient-observed outcome visible. Retrieval events record encrypted bytes being accessed, not clinician identity or human reading.
 
 ## Interface and design decisions
 
-The December 31 interface revision adopts a restrained clinical workspace: task-first navigation, patient context, a consolidated record summary, chronological record rows and a persistent sharing-permission panel. It uses system typography, a limited slate-and-teal palette, structured spacing, explicit status text and responsive layouts. Prior dated verification screenshots below reflect the earlier local prototype.
+Version 2.1 is built around one question: what leaves, and what stays with you? The review step shows the outgoing packet as a sheet with a tear line. Records the clinic will receive sit above it; anything withheld sits below it, next to its separate permission. Sharing is a three-step flow (choose, review, hand over) that ends on the QR code, passcode and time left. The interface uses plain language, with FHIR types and identifiers under **Technical details**. The Exchange Studio uses the original reader’s locally bundled IBM Plex Sans typography, six text sizes, a restrained clinical palette, a persistent desktop navigation rail, mobile bottom navigation, and a structured recipient preview. The original product dashboard has been restored with the selective-disclosure explanation, patient identity strip, live summary metrics, recent history and sharing controls. The shared typeface and restrained palette connect both applications while the Exchange Studio retains its own sharing mark and privacy panel. The entry screen explicitly distinguishes opening a fictional chart from connecting to the separate read-only SMART reader. The design system, including the correct four IBM Plex weight mappings, is checked by automated tests. Screenshots directly under `verification/` show the earlier December 28 prototype; those in `verification/v2.1/` show this version.
 
 ## Product architecture
 
@@ -83,6 +85,8 @@ The original local prototype recorded author-side recipient observations for rou
 
 The GitHub Pages adaptation adds six automated browser-storage contract tests for opaque payload storage, blocked owner operations, revocation, expiry, invalid input, storage unavailability, and isolation between browser profiles. On December 31, 2026, the four original tests, six browser-transport tests and two hosted-API tests passed (12/12) under Node.js v22.16.0. These are prototype checks, not external clinical validation.
 
+Version 2.1 adds six interface tests, for 18 in total. The local browser suite passed 35 screen checks with no page errors; the exact recipient sets were routine-only, both records, then routine-only after withdrawal. `python tests/browser_demo.py` also runs the whole sharing flow in a browser against the local server: exact recipient record sets, a wrong passcode, permission withdrawal, a changed recipient, a link reaching its time limit, a server failure, keyboard focus, text contrast, and phone, small-phone and tablet widths. It needs Python and Playwright.
+
 *Original local prototype recipient observation, December 28, 2026.*
 
 ![Recipient view with a single permitted synthetic record](verification/05-recipient-routine.png)
@@ -100,7 +104,7 @@ The GitHub Pages adaptation adds six automated browser-storage contract tests fo
 
 - `public/`: interface, synthetic fixtures, encryption, QR rendering and transport adapter.
 - `server.mjs`: loopback-only HTTP reference service.
-- `tests/`: original server/crypto/policy tests and added browser transport tests.
+- `tests/`: server, crypto, policy, browser transport and interface tests, plus the end-to-end browser script.
 - `verification/`: dated synthetic demonstration screenshots and original verification notes.
 - `LICENSE`, `NOTICE`, `THIRD-PARTY-NOTICES.md`: Apache-2.0 and component notices.
 

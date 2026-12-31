@@ -1,6 +1,6 @@
 {
   "name": "patientshare-exchange-studio",
-  "version": "2.0.0-beta.1",
+  "version": "2.1.0",
   "description": "Patient-centered synthetic exchange studio: selective disclosure, encrypted snapshots, consent lifecycle, and observable evidence.",
   "scripts": {
     "start": "node server.mjs",
