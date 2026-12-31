@@ -9,7 +9,7 @@
 
 ![PatientShare Exchange Studio overview with a synthetic health history, record counts and patient sharing controls](verification/01-overview.png)
 
-> **Research and portfolio prototype.** All records and recipients are fictional. GitHub Pages is a browser-local simulation: recipient links work across tabs of the same browser profile, not across devices. The full Node.js server-backed implementation can be run locally for independent browser-context retrieval. Neither version is a clinical service, verified regulatory compliance implementation, certified SMART Health Link, or production-ready security system.
+> **Research and portfolio prototype.** All records and recipients are fictional. GitHub Pages uses an independently hosted, free Node.js API for cross-device synthetic sharing. A browser-local simulation is available with ?demo=browser; those links work only across tabs of the same browser profile. The Node server can also be run locally. Neither version is a clinical service, verified regulatory compliance implementation, certified SMART Health Link, or production-ready security system.
 
 ## Product opportunity
 
@@ -29,7 +29,7 @@ PatientShare 2.0 explores that experience with a deliberately bounded synthetic 
 ## Experience the consent lifecycle
 
 1. Open **Share workspace**, then select the test pair. The routine and restricted notes have the same FHIR resource type but different synthetic permissions.
-2. The preview initially contains **routine-R only**. Generate an encrypted link and open the recipient view in another tab of the same browser. Enter the separate passcode.
+2. The preview initially contains **routine-R only**. Generate an encrypted link and open the recipient view in another browser profile or device for hosted mode, or a second tab in browser-only mode. Enter the separate passcode.
 3. Enable the separate permission. Create a new snapshot. The recipient now sees **routine-R and restricted-S**.
 4. Withdraw that permission. The previous restricted snapshot becomes unavailable; a fresh snapshot contains **routine-R only**.
 5. Open **Activity & evidence**, refresh retrieval events, and export the synthetic activity trace.
@@ -38,9 +38,13 @@ PatientShare 2.0 explores that experience with a deliberately bounded synthetic 
 
 The goal is to make both the permission decision and the recipient-observed outcome visible. Retrieval events record encrypted bytes being accessed, not clinician identity or human reading.
 
+## Interface and design decisions
+
+The December 31 interface revision adopts a restrained clinical workspace: task-first navigation, patient context, a consolidated record summary, chronological record rows and a persistent sharing-permission panel. It uses system typography, a limited slate-and-teal palette, structured spacing, explicit status text and responsive layouts. Prior dated verification screenshots below reflect the earlier local prototype.
+
 ## Product architecture
 
-| | GitHub Pages portfolio | Local server |
+| | GitHub Pages browser-only mode | Hosted or local Node API |
 | --- | --- | --- |
 | Experience | Responsive vanilla JavaScript, HTML and CSS | Same experience |
 | Snapshot encryption | Web Crypto AES-GCM, PBKDF2-derived key | Same |
@@ -67,7 +71,7 @@ For the static browser-only mode, use a local static server rooted in the reposi
 
 ## Optional hosted sharing API
 
-The repository includes a Render Free service blueprint, with an explicit synthetic-only hosted mode and the specific GitHub Pages origin allowlisted. The server does not serve the frontend in hosted mode. The browser does not send credentials/cookies and never falls back silently from server-backed mode. Before enabling the live endpoint in `public/runtime-config.js`, verify HTTPS, health, CORS preflight, recipient retrieval and revocation across two browser profiles. The default public preview stays browser-local until a verified endpoint is configured. The free service can sleep or restart; links are ephemeral.
+The repository includes a Render Free service blueprint, with an explicit synthetic-only hosted mode and the specific GitHub Pages origin allowlisted. The server does not serve the frontend in hosted mode. The browser does not send credentials/cookies and never falls back silently from server-backed mode. Before enabling the live endpoint in `public/runtime-config.js`, verify HTTPS, health, CORS preflight, recipient retrieval and revocation across two browser profiles. The configured public endpoint is the free Render Node service, verified December 31, 2026. The free service can sleep or restart; links are ephemeral. Use [browser-only mode](https://phemmyhorke.github.io/patientshare-exchange-studio/public/?demo=browser) if the backend is unavailable.
 
 ## Validation
 
@@ -78,6 +82,8 @@ node --test
 The original local prototype recorded author-side recipient observations for routine-only, both records, and routine-only after withdrawal. It also checked wrong passcodes, QR rendering, mobile layout and trace reconciliation. See [December 28 verification notes](verification/RESULTS.md).
 
 The GitHub Pages adaptation adds six automated browser-storage contract tests for opaque payload storage, blocked owner operations, revocation, expiry, invalid input, storage unavailability, and isolation between browser profiles. On December 31, 2026, the four original tests, six browser-transport tests and two hosted-API tests passed (12/12) under Node.js v22.16.0. These are prototype checks, not external clinical validation.
+
+*Original local prototype recipient observation, December 28, 2026.*
 
 ![Recipient view with a single permitted synthetic record](verification/05-recipient-routine.png)
 

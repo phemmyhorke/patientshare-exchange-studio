@@ -9,7 +9,7 @@ with sync_playwright() as p:
  ctx=browser.new_context(viewport={'width':1440,'height':1000})
  page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto('http://127.0.0.1:4175/',wait_until='networkidle')
- page.get_by_role('heading',name='Health information, on your terms.').wait_for()
+ page.get_by_role('heading',name='Overview',exact=True).wait_for()
  page.screenshot(path=str(out/'01-overview.png'),full_page=True)
  page.get_by_role('button',name='Explore my records').click()
  page.get_by_role('heading',name='My health records').wait_for()
@@ -68,7 +68,7 @@ with sync_playwright() as p:
  page.get_by_role('link',name=re.compile('Connect SMART sandbox')).click()
  page.get_by_role('heading',name='Your health record').wait_for()
  page.get_by_role('button',name='Explore a fictional sample').click()
- page.get_by_role('heading',name='Overview').wait_for()
+ page.get_by_role('heading',name='Overview',exact=True).wait_for()
  # Narrow layout without horizontal document overflow.
  mobile=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,device_scale_factor=1)
  mobile.goto('http://127.0.0.1:4175/',wait_until='networkidle')
