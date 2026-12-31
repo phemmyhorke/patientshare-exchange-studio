@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createShareServer } from '../server.mjs';
+import { token, encryptPacket, decryptPacket } from '../public/crypto.js';
+const origin='https://phemmyhorke.github.io';
+test('hosted API allows only the approved Pages origin and preflight headers, exposes no frontend',async t=>{
+ const server=createShareServer({allowedOrigin:origin});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ t.after(()=>server.close());
+ const base='http://127.0.0.1:'+server.address().port;
+ assert.equal((await fetch(base+'/healthz')).status,200);
+ assert.equal((await fetch(base)).status,404);
+ assert.equal((await fetch(base+'/api/shares',{method:'OPTIONS',headers:{Origin:'https://unrelated.example'}})).status,403);
+ assert.equal((await fetch(base+'/api/shares',{method:'POST',body:'{}'})).status,403);
+ const pre=await fetch(base+'/api/shares',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type, authorization'}});
+ assert.equal(pre.status,204);assert.equal(pre.headers.get('access-control-allow-origin'),origin);assert.match(pre.headers.get('access-control-allow-headers'),/Authorization/);
+ const owner=token(),secret=token(),pin='123456';
+ const env=await encryptPacket({synthetic:true,records:['routine-R']},secret,pin);
+ const post=await fetch(base+'/api/shares',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({...env,ownerToken:owner,ttlMinutes:5})});
+ assert.equal(post.status,201);assert.equal(post.headers.get('access-control-allow-origin'),origin);
+ const s=await post.json();
+ const recipient=await fetch(base+'/api/shares/'+s.id,{headers:{Origin:origin}});
+ assert.deepEqual((await decryptPacket(await recipient.json(),secret,pin)).records,['routine-R']);
+ const revoke=await fetch(base+'/api/shares/'+s.id+'/revoke',{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+owner}});
+ assert.equal(revoke.status,200);
+ assert.equal((await fetch(base+'/api/shares/'+s.id,{headers:{Origin:origin}})).status,410);
+});
+test('unapproved hosted origin fails closed',()=>assert.throws(()=>createShareServer({allowedOrigin:'https://example.com'})));

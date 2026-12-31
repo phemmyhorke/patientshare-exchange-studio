@@ -65,6 +65,10 @@ Open `http://127.0.0.1:4175/` to exercise the actual local HTTP transport. The s
 
 For the static browser-only mode, use a local static server rooted in the repository and open its root index. A secure context (HTTPS or localhost) with browser storage enabled is required.
 
+## Optional hosted sharing API
+
+The repository includes a Render Free service blueprint, with an explicit synthetic-only hosted mode and the specific GitHub Pages origin allowlisted. The server does not serve the frontend in hosted mode. The browser does not send credentials/cookies and never falls back silently from server-backed mode. Before enabling the live endpoint in `public/runtime-config.js`, verify HTTPS, health, CORS preflight, recipient retrieval and revocation across two browser profiles. The default public preview stays browser-local until a verified endpoint is configured. The free service can sleep or restart; links are ephemeral.
+
 ## Validation
 
 ```sh
@@ -73,7 +77,7 @@ node --test
 
 The original local prototype recorded author-side recipient observations for routine-only, both records, and routine-only after withdrawal. It also checked wrong passcodes, QR rendering, mobile layout and trace reconciliation. See [December 28 verification notes](verification/RESULTS.md).
 
-The GitHub Pages adaptation adds six automated browser-storage contract tests for opaque payload storage, blocked owner operations, revocation, expiry, invalid input, storage unavailability, and isolation between browser profiles. On December 31, 2026, the four original tests and six new tests passed (10/10) under Node.js v22.16.0. These are prototype checks, not external clinical validation.
+The GitHub Pages adaptation adds six automated browser-storage contract tests for opaque payload storage, blocked owner operations, revocation, expiry, invalid input, storage unavailability, and isolation between browser profiles. On December 31, 2026, the four original tests, six browser-transport tests and two hosted-API tests passed (12/12) under Node.js v22.16.0. These are prototype checks, not external clinical validation.
 
 ![Recipient view with a single permitted synthetic record](verification/05-recipient-routine.png)
 

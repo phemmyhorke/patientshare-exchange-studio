@@ -1,8 +1,9 @@
 import { toB64 } from './crypto.js';
+import { API_ORIGIN } from './runtime-config.js';
 // Pages runs a synthetic same-browser exercise. Real cross-context retrieval
 // requires the separate Node server. No clinical data or remote upload.
-export const browserDemo = () => location.hostname.endsWith('.github.io') ||
-  new URL(location.href).searchParams.get('demo') === 'browser';
+export const remoteMode = typeof location !== 'undefined' && location.hostname.endsWith('.github.io') && /^https:\/\/[^/]+$/.test(API_ORIGIN) && new URL(location.href).searchParams.get('demo') !== 'browser';
+export const browserDemo = () => (location.hostname.endsWith('.github.io') && !remoteMode) || new URL(location.href).searchParams.get('demo') === 'browser';
 export const demoMode = typeof location !== 'undefined' && browserDemo();
 const prefix = 'patientshare-studio-v2:';
 const valid = /^[A-Za-z0-9_-]+$/;
@@ -66,6 +67,7 @@ export function createBrowserTransport(storage, {now=Date.now, lock=async fn=>fn
 }
 let transport;
 export async function exchangeFetch(path,opts={}){
+  if(remoteMode)return fetch(API_ORIGIN+path,{...opts,mode:'cors',credentials:'omit',cache:'no-store'});
   if(!demoMode)return fetch(path,opts);
   if(!transport){
     try{transport=createBrowserTransport(localStorage,{lock:fn=>navigator.locks?navigator.locks.request(prefix+'lock',fn):fn()});}

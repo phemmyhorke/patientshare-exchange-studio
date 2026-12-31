@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: patientshare-exchange-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --ignore-scripts
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: PATIENTSHARE_HOSTED_DEMO
+        value: "true"
+      - key: PATIENTSHARE_ALLOWED_ORIGIN
+        value: https://phemmyhorke.github.io

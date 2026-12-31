@@ -7,10 +7,13 @@ const publicDir=resolve(dirname(fileURLToPath(import.meta.url)),'public');
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8','.json':'application/json; charset=utf-8'};
 const b64=/^[A-Za-z0-9_-]+$/; const digest=x=>createHash('sha256').update(x).digest();
 function safeHashEqual(x,token){return typeof token==='string'&&token.length===43&&b64.test(token)&&timingSafeEqual(x,digest(token));}
-export function createShareServer({now=Date.now,maxShares=100}={}){
+export function createShareServer({now=Date.now,maxShares=100,allowedOrigin=null}={}){
+ if(allowedOrigin!==null&&allowedOrigin!=='https://phemmyhorke.github.io')throw Error('Hosted demo requires the specific approved Pages origin');
+ const hosted=allowedOrigin!==null;
+
  const shares=new Map(); const rate=new Map();
  const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Permissions-Policy':'camera=(), microphone=(), geolocation=()'};
- const json=(res,status,obj)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));};
+ const json=(res,status,obj)=>{res.writeHead(status,{...headers,...(hosted?{Vary:'Origin','Access-Control-Allow-Origin':allowedOrigin}:{}),'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(obj));};
  const event=(item,kind)=>{if(item.events.length<100)item.events.push({kind,at:new Date(now()).toISOString()});};
  const state=item=>item.revoked?'revoked':now()>=item.expiresAt?'expired':'active';
  const expire=item=>{if(state(item)==='expired'&&item.payload){item.payload=null;event(item,'expired');}};
@@ -19,6 +22,12 @@ export function createShareServer({now=Date.now,maxShares=100}={}){
  return http.createServer(async(req,res)=>{
   try{
    const u=new URL(req.url,'http://localhost');const pathname=u.pathname;
+   if(hosted&&pathname==='/healthz'&&req.method==='GET'){res.writeHead(200,{...headers,'Content-Type':'application/json'});return res.end(JSON.stringify({status:'ok',synthetic:true,transport:'node-server'}));}
+   if(hosted&&pathname.startsWith('/api/')){
+    if(req.headers.origin!==allowedOrigin){res.writeHead(403,{...headers,Vary:'Origin','Content-Type':'application/json'});return res.end(JSON.stringify({error:'Origin not allowed'}));}
+    if(req.method==='OPTIONS'){res.writeHead(204,{...headers,Vary:'Origin','Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Max-Age':'300'});return res.end();}
+   }
+
    if(pathname.startsWith('/api/')){
     prune();
     // Deliberately loopback-only by default; defend against cross-origin browser writes.
@@ -28,7 +37,7 @@ export function createShareServer({now=Date.now,maxShares=100}={}){
     const count=prior?.tick===tick?prior.count+1:1;
     rate.set(address,{tick,count});if(rate.size>200){for(const [k,v] of rate)if(v.tick<tick)rate.delete(k);}
     if(count>180)return json(res,429,{error:'Too many attempts'});
-    if(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host&&req.headers.origin!=='https://'+req.headers.host))return json(res,403,{error:'Cross-origin request rejected'});
+    if(!hosted&&(req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host&&req.headers.origin!=='https://'+req.headers.host)))return json(res,403,{error:'Cross-origin request rejected'});
     if(pathname==='/api/shares'&&req.method==='POST'){
      if(shares.size>=maxShares)return json(res,503,{error:'Demo capacity reached'});
      let data;try{data=await body(req);}catch{return json(res,400,{error:'Invalid request'});}
@@ -52,6 +61,7 @@ export function createShareServer({now=Date.now,maxShares=100}={}){
     if(m[2]==='state')return json(res,200,{state:status,expiresAt:item.expiresAt});
     event(item,'ciphertext_retrieved');return json(res,200,{...item.payload,expiresAt:item.expiresAt});
    }
+   if(hosted){res.writeHead(404,headers);return res.end('API only. Visit the GitHub Pages frontend.');}
    if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405,headers);return res.end();}
    const rel=decodeURIComponent(pathname==='/'?'/index.html':pathname);let target=resolve(publicDir,'.'+rel);
    if(!(target.startsWith(publicDir+sep))) {res.writeHead(404,headers);return res.end();}
@@ -65,5 +75,8 @@ export function createShareServer({now=Date.now,maxShares=100}={}){
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT||4175);
- createShareServer().listen(port,'127.0.0.1',()=>console.log('PatientShare 2.0 demo at http://127.0.0.1:'+port));
+ const hosted=process.env.PATIENTSHARE_HOSTED_DEMO==='true';
+ const allowedOrigin=hosted?process.env.PATIENTSHARE_ALLOWED_ORIGIN:null;
+ if(hosted&&allowedOrigin!=='https://phemmyhorke.github.io')throw Error('Set PATIENTSHARE_ALLOWED_ORIGIN to the approved GitHub Pages origin');
+ createShareServer({allowedOrigin}).listen(port,hosted?'0.0.0.0':'127.0.0.1',()=>console.log(hosted?'PatientShare synthetic exchange API ready':'PatientShare 2.0 demo at http://127.0.0.1:'+port));
 }
