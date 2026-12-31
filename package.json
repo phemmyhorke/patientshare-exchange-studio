@@ -1,0 +1,31 @@
+{
+  "name": "patientshare-exchange-studio",
+  "version": "2.0.0-beta.1",
+  "description": "Patient-centered synthetic exchange studio: selective disclosure, encrypted snapshots, consent lifecycle, and observable evidence.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "build": "node scripts/build.mjs"
+  },
+  "keywords": [
+    "digital-health",
+    "fhir",
+    "patient-access",
+    "consent",
+    "product-management",
+    "privacy-by-design"
+  ],
+  "author": "Femi Oke",
+  "license": "Apache-2.0",
+  "type": "module",
+  "dependencies": {
+    "qrcode": "1.5.4"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

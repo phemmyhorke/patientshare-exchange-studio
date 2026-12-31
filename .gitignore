@@ -1,0 +1,10 @@
+node_modules/
+__pycache__/
+.env
+.env.*
+*.log
+verification/04-encrypted-qr.png
+verification/synthetic-activity.json
+verification/receiver-evidence.json
+verification/browser-test.json
+SHA256SUMS.txt
