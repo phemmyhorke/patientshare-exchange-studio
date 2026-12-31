@@ -1,5 +1,5 @@
 import { toB64 } from './crypto.js';
-import { API_ORIGIN } from './runtime-config.js';
+import { API_ORIGIN } from './runtime-config.js?v=2.0.20261231';
 // Pages runs a synthetic same-browser exercise. Real cross-context retrieval
 // requires the separate Node server. No clinical data or remote upload.
 export const remoteMode = typeof location !== 'undefined' && location.hostname.endsWith('.github.io') && /^https:\/\/[^/]+$/.test(API_ORIGIN) && new URL(location.href).searchParams.get('demo') !== 'browser';

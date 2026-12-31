@@ -1,5 +1,5 @@
 import { decryptPacket } from './crypto.js';
-import { demoMode, remoteMode, exchangeFetch } from './transport.js';
+import { demoMode, remoteMode, exchangeFetch } from './transport.js?v=2.0.20261231';
 const app=document.querySelector('#app');const url=new URL(location.href),id=url.searchParams.get('id'),secret=url.hash.slice(1);
 const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const good=typeof id==='string'&&/^[A-Za-z0-9_-]{24}$/.test(id)&&/^[A-Za-z0-9_-]{43}$/.test(secret);

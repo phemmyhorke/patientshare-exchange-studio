@@ -1,7 +1,7 @@
 import { PATIENT, RECORDS, CATEGORIES, evaluateSelection, createPacket } from './fixtures.js';
 import { token, generateCode, encryptPacket } from './crypto.js';
 import { renderQR } from './vendor/qr.js';
-import { demoMode, remoteMode, exchangeFetch } from './transport.js';
+import { demoMode, remoteMode, exchangeFetch } from './transport.js?v=2.0.20261231';
 const app=document.querySelector('#app'), ann=document.querySelector('#announce');
 const e=v=>String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const icons={home:'<path d="M3 10 12 3l9 7v10H3Z"/><path d="M9 20v-7h6v7"/>',records:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 8 0m-8 4h8m-8 4h4"/>',share:'<path d="M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8"/>',shield:'<path d="M12 3 20 6v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m9 12 2 2 4-5"/>',activity:'<path d="M3 12h5l3-7 3 14 3-7h4"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/>',check:'<path d="m5 12 4 4 10-10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',link:'<path d="M9 15 15 9m-6 8-2 2a4 4 0 0 1-6-6l4-4m10-2 2-2a4 4 0 0 1 6 6l-4 4"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',spark:'<path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22 9.5 14.5 2 12l7.5-2.5Z"/>'};
